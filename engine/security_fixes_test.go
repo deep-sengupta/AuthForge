@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -36,7 +38,16 @@ func TestReplaceValueTargetsObjectFieldsInJSON(t *testing.T) {
 	if got.URL != wantURL {
 		t.Fatalf("unexpected mutated URL: %s", got.URL)
 	}
-	if got.Body != wantBody {
+	// JSON objects are unordered and the body is re-encoded, so compare the
+	// decoded documents rather than the exact bytes.
+	var gotJSON, wantJSON any
+	if err := json.Unmarshal([]byte(got.Body), &gotJSON); err != nil {
+		t.Fatalf("mutated body is not valid JSON: %v: %s", err, got.Body)
+	}
+	if err := json.Unmarshal([]byte(wantBody), &wantJSON); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(gotJSON, wantJSON) {
 		t.Fatalf("unexpected mutated JSON body: %s", got.Body)
 	}
 }
